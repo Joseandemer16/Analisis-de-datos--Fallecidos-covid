@@ -1,0 +1,96 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+df=pd.read_csv("ANALISIS-1/fallecidos_covid.csv", sep=";", encoding="utf-8", dtype=str)
+print(df.head(10))
+print(df.info())
+#LIMPIEZA DE DATOS
+df.columns =(
+    df.columns
+    .str.strip()
+    .str.lower()
+    .str.replace(" ", "_",regex=False)
+)
+print("DESPUES DE LA LIMPIEZA: ")
+print(df.columns.tolist())
+#TIPOS DE DATOS
+df["fecha_corte"]=pd.to_datetime(df["fecha_corte"],errors="coerce")
+df["fecha_fallecimiento"]=pd.to_datetime(df["fecha_fallecimiento"], errors="coerce")
+df["edad_declarada"]=pd.to_numeric(df["edad_declarada"], errors="coerce")
+print("TIPOS DE DATOS NUEVOS: ")    
+print(df.dtypes.head(10))
+#CONVERSION DE DATOS
+print({
+    "fecha_corte_nat":df["fecha_corte"].isna().sum(),
+    "fecha_fallecimiento_nat":df["fecha_fallecimiento"].isna().sum(),
+    "edad_declarada_nat":df["edad_declarada"].isna().sum()
+})
+#EXPLORACION DE DATOS
+#KPIS
+#KPI1-TOTAL DE FALLECIDOS
+print("TOTAL DE FALLECIDOS: ",len(df))
+#KPI2-FALLECIDOS POR SEXO
+print("FALLECIDOS POR SEXO: ",df["sexo"].value_counts())
+#KPI3-DEPARTAMENTOS MAS AFECTADOS
+print("DEPARTAMENTOS MAS AFECTADOS: ", df["departamento"].value_counts().head(5))
+#KPI4-PROMEDIO DE EDADES
+print("PROMEDIO DE EDADES",round(df["edad_declarada"].mean(),2))
+#KPI5-FALLECIMIENTO POR AÑO
+print("FALLECIMIENTO POR AÑO: ",df["fecha_fallecimiento"].dt.year.value_counts())
+#VISUALIZACION DE LOS KPIS
+sns.set(style="whitegrid")
+#KPI1-FALLECIDOS POR SEXO
+plt.figure(figsize=(6,4))
+sns.countplot(data=df, x="sexo", palette="coolwarm")
+plt.title("FALLECIDOS POR SEXO")
+plt.xlabel("SEXO")
+plt.ylabel("CANTIDAD DE FALLECIDOS")
+plt.show()
+#KPI2-DEPARTAMENTOS MAS AFECTADOS
+dep_top5=df["departamento"].value_counts().head(5)
+plt.figure(figsize=(8,4))
+sns.barplot(x=dep_top5.index, y=dep_top5.values, palette="Reds_r")
+plt.title("DEPARTAMENTOS MAS AFECTADOS")
+plt.xlabel("DEPARTAMENTO")
+plt.ylabel("CANTIDAD DE FALLECIDOS")
+plt.show()
+#KPI3-PROMEDIO DE EDADES
+plt.figure(figsize=(8,4))
+sns.histplot(df["edad_declarada"].dropna(), bins=20, kde=True, color="skyblue")
+plt.title("PROMEDIO DE EDADES")
+plt.xlabel("EDAD")
+plt.ylabel("CANTIDAD DE FALLECIDOS")
+plt.show()
+#CORRELACION DE DATOS
+corr=df[["edad_declarada","fecha_fallecimiento"]].corr()
+print("CORRELACION: ",corr)
+#MAPA DE CALOR-CORRELACION
+plt.figure(figsize=(6,4))
+sns.heatmap(corr,annot=True,cmap="coolwarm",fmt=".2f")
+plt.title("MAPA DE CALOR")
+plt.show()
+#AGRUPACION-PROMEDIO DE EDAD POR SEXO
+edad_por_sexo=df.groupby("sexo")["edad_declarada"].mean().round(2)
+print("PROMEDIO DE EDAD POR SEXO: ",edad_por_sexo)
+#VISUALIZACION DE AGRUPACION
+plt.figure(figsize=(7,4))
+sns.barplot(x=edad_por_sexo.index, y=edad_por_sexo.values, palette="Blues_r")
+plt.title("PROMEDIO DE EDAD POR SEXO")
+plt.xlabel("SEXO")
+plt.ylabel("PROMEDIO EDAD")
+plt.show()
+#EXPORTACION DE LOS KPIS
+fallecidos_por_sexo=df["sexo"].value_counts()
+anio_fallecimiento=df["fecha_fallecimiento"].dt.year.value_counts().sort_index()
+#RESULTADOS
+resultados={
+    "TOTAL DE FALLECIDOS":[df[len[df]]],
+    "M-FALLECIDOS POR SEXO":[fallecidos_por_sexo.get("MASCULINO",0)],
+    "F-FALLECIDOS POR SEXO":[fallecidos_por_sexo.get("FEMENINO",0)],
+    "top_5dep":[" ".join(dep_top5.index)],
+    "fallecidos_por_anio": [", ".join([f"{int(a)}: {int(c)}" for a, c in anio_fallecimiento.items()])]
+}
+#EXPORTACION A EXCEL
+kpi_df = pd.DataFrame(resultados)
+kpi_df.to_excel("resultados_kpi_covid_completo.xlsx", index=False)
+print("✅ Resultados completos exportados a 'resultados_kpi_covid_completo.xlsx'")
